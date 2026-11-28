@@ -3,7 +3,7 @@
 ## Rule (decided)
 - A game NOT downloaded still plays online (needs internet) exactly as before.
 - After the user played a game 3 times in total (games.json root: "autoDownloadAfter", default 3),
-  its pack downloads in the background: Wi-Fi only, only if Settings > Auto download is ON.
+  its pack downloads in the background on any internet (Wi-Fi or mobile data), only if Settings > Auto download is ON.
 - Installed packs update themselves when games.json has a higher pack "version".
 - Total size limit 500 MB (root "packCapMb"). When full, the least recently played pack is removed.
 - A pack bigger than 150 MB (root "maxPackMb") is skipped. Less than (2 x size + 50 MB) free space: skipped.

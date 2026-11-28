@@ -50,7 +50,7 @@ private class Wanted(val items: List<WantedPack>, val capMb: Int, val maxMb: Int
  *   g/<id>/<version>/...   installed pack
  *   tmp/                   downloads (.part) and unzip work folders
  *   installed.json         {id: {v, bytes, entry, lp}}
- *   wanted.json            what the Store wants downloaded (Wi-Fi only, see Store.refreshPacks)
+ *   wanted.json            what the Store wants downloaded (see Store.refreshPacks)
  *   bad.json               packs that failed verification (not retried for 24 h)
  */
 object PackManager {
@@ -264,7 +264,7 @@ object PackManager {
     fun enqueue(ctx: Context, replace: Boolean) {
         try {
             val c = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.UNMETERED) // Wi-Fi only, never mobile data
+                .setRequiredNetworkType(NetworkType.CONNECTED) // any internet (Wi-Fi or mobile data)
                 .setRequiresStorageNotLow(true)
                 .build()
             val req = OneTimeWorkRequestBuilder<PackWorker>()
@@ -568,7 +568,7 @@ object PackManager {
     }
 }
 
-/** Runs even when the app is closed. One pack at a time; Wi-Fi only (see PackManager.enqueue). */
+/** Runs even when the app is closed. One pack at a time; any internet (see PackManager.enqueue). */
 class PackWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {

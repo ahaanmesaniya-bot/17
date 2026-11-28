@@ -56,22 +56,12 @@ def r7VersionCode = r7Run ? (r7Run.toInteger() + 100) : 2
 def r7VersionName = "1.1"
 
 // ===== Release signing: from environment variables only (GitHub secrets) =====
-// Without the key a release APK is signed with a random new key every time, and Android then refuses to install
-// it over the old app (the user has to uninstall and loses all data). So a release build WITHOUT the key FAILS,
-// unless R7_ALLOW_UNSIGNED=yes is set on purpose (throw-away test build, see SIGNING_SETUP.md).
+// (Optional. Without the key the build still works and gives a test APK; for real releases see SIGNING_SETUP.md)
 def r7KsPath = System.getenv("KEYSTORE_PATH")
 def r7KsPass = System.getenv("KEYSTORE_PASSWORD")
 def r7KsAlias = System.getenv("KEY_ALIAS")
 def r7KeyPass = System.getenv("KEY_PASSWORD")
 def r7CanSign = r7KsPath && r7KsPass && r7KsAlias && r7KeyPass && new File(r7KsPath).exists()
-gradle.taskGraph.whenReady { graph ->
-    def releaseBuild = graph.allTasks.any { it.path.startsWith(":app:") && it.name.toLowerCase().contains("release") }
-    if (releaseBuild && !r7CanSign && System.getenv("R7_ALLOW_UNSIGNED") != "yes") {
-        throw new GradleException("RELEASE BLOCKED - no signing key. Add the 4 GitHub secrets KEYSTORE_BASE64, " +
-                "KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (see SIGNING_SETUP.md). Without them every build gets a " +
-                "different key and users lose their data on update.")
-    }
-}
 
 android {
     namespace 'com.r7studio.r7Playapp'

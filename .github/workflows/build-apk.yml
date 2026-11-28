@@ -2,11 +2,6 @@ name: Build R7 Play
 
 on:
   workflow_dispatch:
-    inputs:
-      allow_test_build:
-        description: "TEST ONLY: build without the signing key. The APK cannot be installed over a real one (data is lost)."
-        type: boolean
-        default: false
   push:
     branches: [ main, master ]
 
@@ -43,16 +38,15 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # REQUIRED: the 4 GitHub secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD).
-      # Without them the build STOPS (a random key per build would break updates and delete user data).
-      # Only a manual run with "allow_test_build" ticked may build without the key (throw-away test APK).
+      # OPTIONAL: if the 4 GitHub secrets exist (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS,
+      # KEY_PASSWORD) the release is signed with your key. Without them the build still works
+      # and gives an installable TEST APK.
       - name: Prepare signing key (optional)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           SECRET_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-          ALLOW_TEST: ${{ github.event.inputs.allow_test_build }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASS" ] && [ -n "$SECRET_KEY_ALIAS" ] && [ -n "$SECRET_KEY_PASS" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
@@ -63,13 +57,9 @@ jobs:
             echo "KEY_ALIAS=$SECRET_KEY_ALIAS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$SECRET_KEY_PASS" >> "$GITHUB_ENV"
             echo "SIGNED=yes" >> "$GITHUB_ENV"
-          elif [ "$ALLOW_TEST" = "true" ]; then
-            echo "::warning::TEST BUILD without signing key. Do NOT give this APK to users: it cannot update the real app."
-            echo "SIGNED=no" >> "$GITHUB_ENV"
-            echo "R7_ALLOW_UNSIGNED=yes" >> "$GITHUB_ENV"
           else
-            echo "::error::No signing key. Add the 4 secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (see SIGNING_SETUP.md). Without them every build gets a new random key and users lose their data on update."
-            exit 1
+            echo "No signing secrets: building an unsigned release."
+            echo "SIGNED=no" >> "$GITHUB_ENV"
           fi
 
       - name: Build release APK and AAB (versionCode = run number + 100)

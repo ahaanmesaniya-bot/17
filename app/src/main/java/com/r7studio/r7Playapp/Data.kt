@@ -66,7 +66,7 @@ val TX: Map<String, Map<String, String>> = mapOf(
         "adPriv" to "Ad privacy settings",
         "adSkip" to "Watch the full video to get the reward.",
         "autoDl" to "Auto download",
-        "autoDlD" to "Saves games you play often for offline play (Wi-Fi only).",
+        "autoDlD" to "Saves games you play often for offline play.",
         "needPack" to "Turn on internet to play this game. After a few plays it is saved for offline play."
     ),
     "hi" to mapOf(
@@ -96,7 +96,7 @@ val TX: Map<String, Map<String, String>> = mapOf(
         "adPriv" to "विज्ञापन गोपनीयता सेटिंग",
         "adSkip" to "इनाम पाने के लिए पूरा वीडियो देखें।",
         "autoDl" to "ऑटो डाउनलोड",
-        "autoDlD" to "जो गेम आप अक्सर खेलते हैं, उन्हें ऑफलाइन के लिए सेव करता है (सिर्फ़ Wi-Fi पर)।",
+        "autoDlD" to "जो गेम आप अक्सर खेलते हैं, उन्हें ऑफलाइन के लिए सेव करता है।",
         "needPack" to "यह गेम खेलने के लिए इंटरनेट चालू करें। कुछ बार खेलने के बाद यह ऑफलाइन के लिए सेव हो जाएगा।"
     )
 )
@@ -247,7 +247,7 @@ class Store(context: Context) {
     var sound by mutableStateOf(true)
     var vib by mutableStateOf(true)
     var anim by mutableStateOf(true)
-    /** save games that are played often for offline use (Wi-Fi only) */
+    /** save games that are played often for offline use */
     var autoDownload by mutableStateOf(true)
     val fav = mutableStateListOf<String>()
     val rec = mutableStateListOf<String>()
@@ -528,7 +528,7 @@ class Store(context: Context) {
     // ---------- offline packs (auto download) ----------
     /**
      * Rule: a game is downloaded for offline play only after the user played it [autoDownloadAfter] times
-     * (default 3) in total, only on Wi-Fi, and only while "Auto download" is ON. Packs that are already
+     * (default 3) in total, on any internet, and only while "Auto download" is ON. Packs that are already
      * installed are updated when games.json has a newer version. Everything else keeps playing online.
      * This only writes the wish list; PackWorker does the downloading (also when the app is closed).
      */

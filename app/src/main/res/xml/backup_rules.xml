@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: Google's automatic backup keeps ONLY the small save file (settings, favorites,
+     play counts, game progress copy). Downloaded game packs are not backed up (they download again). -->
+<full-backup-content>
+    <include domain="file" path="r7save.json" />
+</full-backup-content>

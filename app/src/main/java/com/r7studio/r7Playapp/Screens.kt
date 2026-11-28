@@ -41,6 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -698,6 +699,13 @@ fun SettingsScreen(store: Store) {
                     R7Switch(store, store.anim) {
                         store.anim = !store.anim
                         store.save()
+                    }
+                })
+            }
+            item {
+                SettingRow(store, 14, Icons.Filled.Download, store.t("autoDl"), sub = store.t("autoDlD"), trailing = {
+                    R7Switch(store, store.autoDownload) {
+                        store.setAutoDownload(!store.autoDownload)
                     }
                 })
             }

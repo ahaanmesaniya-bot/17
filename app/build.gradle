@@ -49,8 +49,29 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 // ===== Version: change ONLY here for every new Play Store release =====
-def r7VersionCode = 2
+// versionCode rises by itself with every GitHub Actions run (a new APK can always be installed over the old one).
+// +100 keeps it above any number used before. Local builds use 2.
+def r7Run = System.getenv("GITHUB_RUN_NUMBER")
+def r7VersionCode = r7Run ? (r7Run.toInteger() + 100) : 2
 def r7VersionName = "1.1"
+
+// ===== Release signing: from environment variables only (GitHub secrets) =====
+// Without the key a release APK is signed with a random new key every time, and Android then refuses to install
+// it over the old app (the user has to uninstall and loses all data). So a release build WITHOUT the key FAILS,
+// unless R7_ALLOW_UNSIGNED=yes is set on purpose (throw-away test build, see SIGNING_SETUP.md).
+def r7KsPath = System.getenv("KEYSTORE_PATH")
+def r7KsPass = System.getenv("KEYSTORE_PASSWORD")
+def r7KsAlias = System.getenv("KEY_ALIAS")
+def r7KeyPass = System.getenv("KEY_PASSWORD")
+def r7CanSign = r7KsPath && r7KsPass && r7KsAlias && r7KeyPass && new File(r7KsPath).exists()
+gradle.taskGraph.whenReady { graph ->
+    def releaseBuild = graph.allTasks.any { it.path.startsWith(":app:") && it.name.toLowerCase().contains("release") }
+    if (releaseBuild && !r7CanSign && System.getenv("R7_ALLOW_UNSIGNED") != "yes") {
+        throw new GradleException("RELEASE BLOCKED - no signing key. Add the 4 GitHub secrets KEYSTORE_BASE64, " +
+                "KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (see SIGNING_SETUP.md). Without them every build gets a " +
+                "different key and users lose their data on update.")
+    }
+}
 
 android {
     namespace 'com.r7studio.r7Playapp'
@@ -65,11 +86,11 @@ android {
     }
 
     // Release signing: ONLY from environment variables (no password or key file in the repo).
-    def ksPath = System.getenv("KEYSTORE_PATH")
-    def ksPass = System.getenv("KEYSTORE_PASSWORD")
-    def ksAlias = System.getenv("KEY_ALIAS")
-    def keyPass = System.getenv("KEY_PASSWORD")
-    def canSign = ksPath && ksPass && ksAlias && keyPass && new File(ksPath).exists()
+    def ksPath = r7KsPath
+    def ksPass = r7KsPass
+    def ksAlias = r7KsAlias
+    def keyPass = r7KeyPass
+    def canSign = r7CanSign
 
     signingConfigs {
         release {
@@ -146,6 +167,9 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     implementation 'io.coil-kt:coil-compose:2.7.0'
+
+    // background pack downloads (Wi-Fi only, resumes, runs even when the app is closed)
+    implementation 'androidx.work:work-runtime-ktx:2.9.1'
 
     // secure JS <-> Kotlin channel with origin rules (online games' ads bridge)
     implementation 'androidx.webkit:webkit:1.12.1'

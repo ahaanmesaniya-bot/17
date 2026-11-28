@@ -238,7 +238,7 @@ private fun buildGame(
     web.webViewClient = object : WebViewClient() {
         // games packed inside the app are served from the APK (works with no internet)
         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? =
-            OfflineGames.serve(ctx, request?.url)
+            OfflineGames.serve(ctx, request?.url, request?.requestHeaders)
 
         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
             val req = request ?: return true
@@ -320,7 +320,8 @@ private fun buildGame(
 
     container.addView(web, FrameLayout.LayoutParams(-1, -1))
     store.gameView = web
-    web.loadUrl(game.url.trim())
+    // a downloaded / bundled game first goes through the hidden restore page if saved progress exists
+    web.loadUrl(store.launchUrl(game))
     return GameHolder(container, web, chrome, adWeb)
 }
 
@@ -347,6 +348,17 @@ fun GamePlayer(store: Store, game: Game) {
                     it.stopLoading()
                     it.loadUrl("about:blank")
                 }
+            }
+        }
+    }
+
+    // copy of the game's progress every 30 s (local games only; also on pause and when the game is closed)
+    LaunchedEffect(game.id) {
+        if (OfflineGames.isLocalUrl(game.url)) {
+            while (true) {
+                delay(30_000)
+                val w = holderRef[0]?.web
+                if (!store.paused && w != null) store.snapshotLocal(w)
             }
         }
     }

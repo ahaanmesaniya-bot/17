@@ -8,6 +8,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -61,7 +64,10 @@ val TX: Map<String, Map<String, String>> = mapOf(
         "adNA" to "Ad is not available right now. Please try again after a while.",
         "chkNet" to "Please check your internet connection.",
         "adPriv" to "Ad privacy settings",
-        "adSkip" to "Watch the full video to get the reward."
+        "adSkip" to "Watch the full video to get the reward.",
+        "autoDl" to "Auto download",
+        "autoDlD" to "Saves games you play often for offline play (Wi-Fi only).",
+        "needPack" to "Turn on internet to play this game. After a few plays it is saved for offline play."
     ),
     "hi" to mapOf(
         "home" to "होम", "explore" to "खोजें", "top" to "टॉप", "recent" to "हाल के",
@@ -88,7 +94,10 @@ val TX: Map<String, Map<String, String>> = mapOf(
         "adNA" to "Ad अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद कोशिश करें।",
         "chkNet" to "कृपया अपना इंटरनेट कनेक्शन चेक करें।",
         "adPriv" to "विज्ञापन गोपनीयता सेटिंग",
-        "adSkip" to "इनाम पाने के लिए पूरा वीडियो देखें।"
+        "adSkip" to "इनाम पाने के लिए पूरा वीडियो देखें।",
+        "autoDl" to "ऑटो डाउनलोड",
+        "autoDlD" to "जो गेम आप अक्सर खेलते हैं, उन्हें ऑफलाइन के लिए सेव करता है (सिर्फ़ Wi-Fi पर)।",
+        "needPack" to "यह गेम खेलने के लिए इंटरनेट चालू करें। कुछ बार खेलने के बाद यह ऑफलाइन के लिए सेव हो जाएगा।"
     )
 )
 
@@ -102,8 +111,12 @@ data class Game(
     val featured: Boolean,
     val hero: String,
     val isNew: Boolean,
-    val plays: Int
-)
+    val plays: Int,
+    /** offline pack (games.json "pack"); null = this game is online only */
+    val pack: PackInfo? = null
+) {
+    val packId: String get() = PackManager.safeId(id)
+}
 
 data class Cat(val name: String, val icon: String)
 
@@ -136,6 +149,19 @@ private fun cleanLink(v: String): String {
     return if (t.startsWith("https://", ignoreCase = true) && t.length > 8) t else ""
 }
 
+private val SHA_RE = Regex("[0-9a-f]{64}")
+
+/** games.json "pack": {url, version, size, sha256}. Anything incomplete or not https = no pack. */
+private fun parsePack(o: JSONObject): PackInfo? {
+    val p = o.optJSONObject("pack") ?: return null
+    val url = cleanLink(p.optString("url", ""))
+    val v = p.optInt("version", 0)
+    val size = p.optLong("size", 0L)
+    val sha = p.optString("sha256", "").trim().lowercase()
+    if (url.isEmpty() || v <= 0 || size <= 0 || !SHA_RE.matches(sha)) return null
+    return PackInfo(url, v, size, sha)
+}
+
 private fun parseGames(arr: JSONArray): List<Game> {
     val out = ArrayList<Game>()
     for (n in 0 until arr.length()) {
@@ -158,12 +184,17 @@ private fun parseGames(arr: JSONArray): List<Game> {
                 featured = o.truthy("featured"),
                 hero = o.str("hero", "banner"),
                 isNew = o.truthy("new"),
-                plays = plays.toInt()
+                plays = plays.toInt(),
+                pack = parsePack(o)
             )
         )
     }
     // games packed inside the app run offline with their own icon / banner
-    return OfflineGames.ensureAll(out.map { OfflineGames.localize(it) })
+    // (a game packed inside the APK never uses a downloaded pack)
+    return OfflineGames.ensureAll(out.map {
+        val l = OfflineGames.localize(it)
+        if (OfflineGames.isLocalUrl(l.url)) l.copy(pack = null) else l
+    })
 }
 
 private suspend fun httpGet(url: String, timeoutMs: Int): String? = withContext(Dispatchers.IO) {
@@ -216,9 +247,22 @@ class Store(context: Context) {
     var sound by mutableStateOf(true)
     var vib by mutableStateOf(true)
     var anim by mutableStateOf(true)
+    /** save games that are played often for offline use (Wi-Fi only) */
+    var autoDownload by mutableStateOf(true)
     val fav = mutableStateListOf<String>()
     val rec = mutableStateListOf<String>()
     val plays = mutableStateMapOf<String, Int>()
+    /** when each game was played last (ms): oldest packs are removed first when the size limit is reached */
+    private val lastPlayed = HashMap<String, Long>()
+    /** games.json (root object) can change these three; the defaults are used otherwise */
+    private var autoDownloadAfter = 3
+    private var packCapMb = 500
+    private var maxPackMb = 150
+    /** copy of the games' localStorage (also saved in r7save.json) */
+    @Volatile private var lsBackup = JSONObject()
+    private var restoredThisRun = false
+    private var closing = false
+    private val ioExec = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     // data
     var games by mutableStateOf(emptyList<Game>())
@@ -267,29 +311,55 @@ class Store(context: Context) {
     private var clickId = 0
     private var poolReady = false
 
+    private fun applyState(s: JSONObject) {
+        theme = s.optString("theme", "dark")
+        lang = s.optString("lang", "en")
+        sound = s.optBoolean("sound", true)
+        vib = s.optBoolean("vib", true)
+        anim = s.optBoolean("anim", true)
+        autoDownload = s.optBoolean("autoDownload", true)
+        s.optJSONArray("fav")?.let { a -> for (i in 0 until a.length()) fav.add(a.getString(i)) }
+        s.optJSONArray("rec")?.let { a -> for (i in 0 until a.length()) rec.add(a.getString(i)) }
+        s.optJSONObject("plays")?.let { p ->
+            val it = p.keys()
+            while (it.hasNext()) {
+                val k = it.next()
+                plays[k] = p.optInt(k)
+            }
+        }
+        s.optJSONObject("lp")?.let { p ->
+            val it = p.keys()
+            while (it.hasNext()) {
+                val k = it.next()
+                lastPlayed[k] = p.optLong(k)
+            }
+        }
+    }
+
     init {
+        // r7save.json is the safety copy of the preferences (and of the games' localStorage)
+        val saved = SaveFile.read(ctx)
+        lsBackup = saved?.optJSONObject("ls") ?: JSONObject()
+        SaveFile.lsText = if (lsBackup.length() > 0) lsBackup.toString() else ""
         try {
-            val s = JSONObject(prefs.getString("r7s", "{}") ?: "{}")
-            theme = s.optString("theme", "dark")
-            lang = s.optString("lang", "en")
-            sound = s.optBoolean("sound", true)
-            vib = s.optBoolean("vib", true)
-            anim = s.optBoolean("anim", true)
-            s.optJSONArray("fav")?.let { a -> for (i in 0 until a.length()) fav.add(a.getString(i)) }
-            s.optJSONArray("rec")?.let { a -> for (i in 0 until a.length()) rec.add(a.getString(i)) }
-            s.optJSONObject("plays")?.let { p ->
-                val it = p.keys()
-                while (it.hasNext()) {
-                    val k = it.next()
-                    plays[k] = p.optInt(k)
-                }
+            val prefText = prefs.getString("r7s", null)
+            if (prefText != null) {
+                applyState(JSONObject(prefText))
+            } else {
+                // fresh install, cleared data or restored phone: take everything from the saved file
+                saved?.optJSONObject("state")?.let { applyState(it) }
             }
         } catch (e: Exception) {
+            try { saved?.optJSONObject("state")?.let { applyState(it) } } catch (e2: Exception) { }
         }
+        PackManager.onChanged = { refreshPackImages() }
+        PackManager.cleanup(ctx)
         val raw = prefs.getString("r7raw", null)
         if (raw != null && applyRaw(raw)) {
             lastRaw = raw
             loaded = true
+            // app start: continue unfinished downloads / updates
+            refreshPacks()
         }
         initSound()
     }
@@ -298,20 +368,38 @@ class Store(context: Context) {
     fun t(k: String): String = (TX[lang] ?: TX["en"]!!)[k] ?: k
 
     // ---------- saving ----------
+    private fun buildState(): JSONObject {
+        val s = JSONObject()
+        s.put("theme", theme)
+        s.put("lang", lang)
+        s.put("sound", sound)
+        s.put("vib", vib)
+        s.put("anim", anim)
+        s.put("autoDownload", autoDownload)
+        s.put("fav", JSONArray(fav.toList()))
+        s.put("rec", JSONArray(rec.toList()))
+        val p = JSONObject()
+        for ((k, v) in plays) p.put(k, v)
+        s.put("plays", p)
+        val l = JSONObject()
+        for ((k, v) in lastPlayed) l.put(k, v)
+        s.put("lp", l)
+        return s
+    }
+
     fun save() {
         try {
-            val s = JSONObject()
-            s.put("theme", theme)
-            s.put("lang", lang)
-            s.put("sound", sound)
-            s.put("vib", vib)
-            s.put("anim", anim)
-            s.put("fav", JSONArray(fav.toList()))
-            s.put("rec", JSONArray(rec.toList()))
-            val p = JSONObject()
-            for ((k, v) in plays) p.put(k, v)
-            s.put("plays", p)
+            val s = buildState()
             prefs.edit().putString("r7s", s.toString()).apply()
+            writeSaveFile(s)
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun writeSaveFile(state: JSONObject) {
+        val ls = lsBackup
+        try {
+            ioExec.execute { SaveFile.write(ctx, state, ls) }
         } catch (e: Exception) {
         }
     }
@@ -386,12 +474,38 @@ class Store(context: Context) {
     fun playCount(g: Game): Int = g.plays + (plays[g.id] ?: 0)
 
     // ---------- actions ----------
+    /**
+     * Which address the game opens from:
+     *  - downloaded pack installed (and up to date, or no internet): from the phone, works offline
+     *  - not downloaded + internet: the normal online game (the pack is saved later by auto download)
+     *  - not downloaded + no internet: null (the caller shows "turn on internet")
+     */
+    private fun resolvePack(g: Game): Game? {
+        val p = g.pack ?: return g
+        if (OfflineGames.isLocalUrl(g.url)) return g
+        val iv = PackManager.installedVersion(ctx, g.packId)
+        if (iv > 0 && (iv >= p.version || !isOnline())) {
+            return g.copy(url = OfflineGames.packUrl(g.packId, PackManager.entryOf(ctx, g.packId)))
+        }
+        return if (isOnline()) g else null
+    }
+
     fun play(g: Game) {
+        var target = g
+        val canOpen = g.url.isNotBlank() && g.url.trim().startsWith("https://", ignoreCase = true) && !g.openInNewTab
+        if (canOpen) {
+            target = resolvePack(g) ?: run {
+                toast(t("needPack"))
+                return
+            }
+        }
         vibrate(25)
         rec.remove(g.id)
         rec.add(0, g.id)
         while (rec.size > 20) rec.removeAt(rec.size - 1)
         plays[g.id] = (plays[g.id] ?: 0) + 1
+        lastPlayed[g.id] = System.currentTimeMillis()
+        PackManager.markPlayed(ctx, g.packId)
         save()
         if (g.url.isBlank()) return
         if (!g.url.trim().startsWith("https://", ignoreCase = true)) {
@@ -400,11 +514,102 @@ class Store(context: Context) {
         }
         if (g.openInNewTab) {
             openExternal(g.url.trim())
+            refreshPacks()
             return
         }
         gameFail = false
         gameFailCount = 0
-        game = g
+        // downloads stay paused while a game is open; closeGame() starts them again
+        PackManager.gameOpen = true
+        game = target
+        refreshPacks(enqueue = false)
+    }
+
+    // ---------- offline packs (auto download) ----------
+    /**
+     * Rule: a game is downloaded for offline play only after the user played it [autoDownloadAfter] times
+     * (default 3) in total, only on Wi-Fi, and only while "Auto download" is ON. Packs that are already
+     * installed are updated when games.json has a newer version. Everything else keeps playing online.
+     * This only writes the wish list; PackWorker does the downloading (also when the app is closed).
+     */
+    fun refreshPacks(prune: Boolean = false, enqueue: Boolean = true, replace: Boolean = false) {
+        try {
+            if (prune && games.isNotEmpty() && dataError.isEmpty()) {
+                // games removed / hidden in games.json (or without a pack now) lose their pack
+                PackManager.pruneExcept(ctx, games.filter { it.pack != null }.map { it.packId }.toSet())
+            }
+            if (!autoDownload) {
+                PackManager.writeWanted(ctx, emptyList(), packCapMb, maxPackMb)
+                PackManager.cancel(ctx)
+                return
+            }
+            val items = ArrayList<WantedPack>()
+            for (g in games) {
+                val p = g.pack ?: continue
+                if (OfflineGames.isLocalUrl(g.url)) continue
+                val installed = PackManager.installedVersion(ctx, g.packId)
+                val my = plays[g.id] ?: 0
+                val want = if (installed > 0) installed < p.version else my >= autoDownloadAfter
+                if (want) {
+                    items.add(WantedPack(g.packId, g.id, p.url, p.version, p.size, p.sha256, my, lastPlayed[g.id] ?: 0L))
+                }
+            }
+            PackManager.writeWanted(ctx, items, packCapMb, maxPackMb)
+            if (items.isNotEmpty() && enqueue) PackManager.enqueue(ctx, replace)
+        } catch (e: Exception) {
+        }
+    }
+
+    fun setAutoDownload(on: Boolean) {
+        autoDownload = on
+        save()
+        refreshPacks(enqueue = !PackManager.gameOpen)
+    }
+
+    /** a pack was installed or removed: card icons / banners are read again (installed packs give their own) */
+    private fun refreshPackImages() {
+        if (lastRaw.isNotEmpty()) applyRaw(lastRaw)
+    }
+
+    // ---------- progress backup (localStorage of the games) ----------
+    /**
+     * First start of a downloaded / bundled game in this run: if a backup exists, a hidden page on the same
+     * origin first puts the saved keys back (only keys that are missing), then opens the game.
+     */
+    fun launchUrl(g: Game): String {
+        val u = g.url.trim()
+        if (!OfflineGames.isLocalUrl(u) || restoredThisRun) return u
+        restoredThisRun = true
+        return if (SaveFile.lsText.isNotEmpty()) OfflineGames.restoreUrl(u) else u
+    }
+
+    /** Copies the games' localStorage into r7save.json. Local games only, never an online page. */
+    fun snapshotLocal(web: WebView, done: (() -> Unit)? = null) {
+        val url = try { web.url ?: "" } catch (e: Throwable) { "" }
+        if (!OfflineGames.isLocalUrl(url) || url.contains("_restore.html")) {
+            done?.invoke()
+            return
+        }
+        val js = "(function(){try{var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);" +
+            "o[k]=localStorage.getItem(k);}return JSON.stringify(o);}catch(e){return '';}})()"
+        web.evaluateJavascript(js) { res ->
+            try { handleSnapshot(res) } catch (e: Exception) { }
+            done?.invoke()
+        }
+    }
+
+    private fun handleSnapshot(res: String?) {
+        if (res == null || res == "null") return
+        val text = JSONTokener(res).nextValue() as? String ?: return
+        // too big (> 5 MB) or empty: skipped, the old backup stays
+        if (text.isEmpty() || text.length > 5_000_000) return
+        val o = JSONObject(text)
+        if (o.length() == 0 && lsBackup.length() > 0) return
+        val s = o.toString()
+        if (s == SaveFile.lsText) return
+        lsBackup = o
+        SaveFile.lsText = s
+        writeSaveFile(buildState())
     }
 
     /** Hosts a game page may navigate to inside the app: games.json host + hosts of all game links. */
@@ -428,11 +633,42 @@ class Store(context: Context) {
     }
 
     fun closeGame() {
+        if (closing) return
+        val web = gameView
+        val g = game
+        if (web != null && g != null && OfflineGames.isLocalUrl(g.url)) {
+            // save the game's progress copy first (max 0.7 s), then close
+            closing = true
+            var done = false
+            val finish: () -> Unit = {
+                if (!done) {
+                    done = true
+                    closing = false
+                    finishClose()
+                }
+            }
+            try {
+                snapshotLocal(web) { finish() }
+            } catch (e: Throwable) {
+                finish()
+                return
+            }
+            Handler(Looper.getMainLooper()).postDelayed({ finish() }, 700)
+        } else {
+            finishClose()
+        }
+    }
+
+    private fun finishClose() {
         gameFail = false
         gameFailCount = 0
         game = null
+        PackManager.gameOpen = false
         // back on the home screen the offline games are still playable, so no blocking dialog there
         if (games.isNotEmpty()) offline = false
+        // downloads were paused while the game was open: continue now
+        try { ioExec.execute { PackManager.cleanup(ctx) } } catch (e: Exception) { }
+        refreshPacks(replace = true)
     }
 
     /** returns true if the game was added to favorites */
@@ -514,6 +750,9 @@ class Store(context: Context) {
             var pUrl = ""
             var tUrl = ""
             var aUrl = ""
+            var dlAfter = 3
+            var capMb = 500
+            var maxMb = 150
             if (text.startsWith("[")) {
                 arr = JSONArray(text)
             } else {
@@ -523,7 +762,14 @@ class Store(context: Context) {
                 pUrl = cleanLink(o.optString("privacyUrl", ""))
                 tUrl = cleanLink(o.optString("termsUrl", ""))
                 aUrl = cleanLink(o.optString("aboutUrl", ""))
+                // optional new fields (old app versions ignore them)
+                dlAfter = o.optInt("autoDownloadAfter", 3).coerceIn(1, 50)
+                capMb = o.optInt("packCapMb", 500).coerceIn(50, 5000)
+                maxMb = o.optInt("maxPackMb", 150).coerceIn(5, 1000)
             }
+            autoDownloadAfter = dlAfter
+            packCapMb = capMb
+            maxPackMb = maxMb
             privacyUrl = pUrl
             termsUrl = tUrl
             aboutUrl = aUrl
@@ -543,7 +789,7 @@ class Store(context: Context) {
                     if (name.isNotEmpty()) cl.add(Cat(name, c.str("icon")))
                 }
             }
-            games = list
+            games = list.map { PackManager.decorate(ctx, it) }
             cats = cl
             dataError = ""
             true
@@ -594,6 +840,7 @@ class Store(context: Context) {
             if (raw != null && applyRaw(raw)) {
                 lastRaw = raw
                 prefs.edit().putString("r7raw", raw).apply()
+                refreshPacks(prune = true, enqueue = !PackManager.gameOpen)
             } else {
                 chkNet(false)
             }
@@ -631,6 +878,7 @@ class Store(context: Context) {
         if (applyRaw(raw)) {
             lastRaw = raw
             prefs.edit().putString("r7raw", raw).apply()
+            refreshPacks(prune = true, enqueue = !PackManager.gameOpen)
         }
     }
 

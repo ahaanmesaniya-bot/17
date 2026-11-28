@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         store.paused = true
+        store.gameView?.let { try { store.snapshotLocal(it) } catch (e: Throwable) { } }
         store.gameView?.onPause()
         store.ads?.pause()
         try { android.webkit.CookieManager.getInstance().flush() } catch (e: Throwable) { }

@@ -53,6 +53,8 @@ fun cleanImageUrl(raw: String): String {
     if (u.isEmpty()) return ""
     // icons / banners packed inside the app (offline games)
     if (u.startsWith("file:///android_asset/")) return u
+    // icon / banner of a downloaded pack (inside the app's own files folder)
+    if (u.startsWith("file:///") && u.contains("/files/packs/g/") && !u.contains("..")) return u
     if (u.startsWith("//")) u = "https:$u"
     if (u.startsWith("http://")) u = "https://" + u.removePrefix("http://")
     if (!u.startsWith("https://")) return ""

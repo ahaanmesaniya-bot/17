@@ -63,7 +63,14 @@ jobs:
           fi
 
       - name: Build release APK and AAB (versionCode = run number + 100)
-        run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+        run: |
+          # a failed library download (429 / network) is tried again, up to 3 times
+          for i in 1 2 3; do
+            gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace && exit 0
+            echo "Build attempt $i failed, waiting before retry..."
+            sleep $((i * 40))
+          done
+          exit 1
 
       # Unsigned build only: make a throw-away test copy that installs on a phone.
       - name: Make installable test APK (unsigned build only)

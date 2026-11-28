@@ -560,7 +560,7 @@ class Store(context: Context) {
         }
     }
 
-    fun setAutoDownload(on: Boolean) {
+    fun changeAutoDownload(on: Boolean) {
         autoDownload = on
         save()
         refreshPacks(enqueue = !PackManager.gameOpen)

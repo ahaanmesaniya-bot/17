@@ -705,7 +705,7 @@ fun SettingsScreen(store: Store) {
             item {
                 SettingRow(store, 14, Icons.Filled.Download, store.t("autoDl"), sub = store.t("autoDlD"), trailing = {
                     R7Switch(store, store.autoDownload) {
-                        store.setAutoDownload(!store.autoDownload)
+                        store.changeAutoDownload(!store.autoDownload)
                     }
                 })
             }

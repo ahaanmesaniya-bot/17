@@ -28,7 +28,10 @@ import org.json.JSONTokener
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** Backup copy of games.json (GitHub). Used only if the Cloudflare copy cannot be read. */
 const val GITHUB_URL = "https://raw.githubusercontent.com/ahaanmesaniya-bot/r7-database/main/games.json"
+/** Main copy of games.json: the same file, served by Cloudflare Pages (no bandwidth limit). */
+const val CF_URL = "https://r7-database.pages.dev/games.json"
 /** Play Store link of THIS build: always built from the real applicationId (app/build.gradle) */
 val PLAY_LINK: String get() = "https://play.google.com/store/apps/details?id=" + BuildConfig.APPLICATION_ID
 const val TRENDING_ICON = "https://res.cloudinary.com/so9phvfy/image/upload/v1790938146/1000052451.png"
@@ -119,6 +122,23 @@ data class Game(
 }
 
 data class Cat(val name: String, val icon: String)
+
+/** One side (dark or light) of the theme chosen in the admin panel. Colours are #RRGGBB text ("" = keep the built-in colour). */
+class ThemeSide(val primary: String, val bg: String, val card: String, val text: String, val url: String)
+
+private val HEX6 = Regex("^#[0-9a-fA-F]{6}$")
+
+private fun parseThemeSide(o: JSONObject?): ThemeSide? {
+    if (o == null) return null
+    fun hex(k: String): String {
+        val v = o.optString(k, "").trim()
+        return if (HEX6.matches(v)) v else ""
+    }
+    val url = cleanImageUrl(o.optString("url", ""))
+    val side = ThemeSide(hex("primary"), hex("bg"), hex("card"), hex("text"), url)
+    val empty = side.primary.isEmpty() && side.bg.isEmpty() && side.card.isEmpty() && side.text.isEmpty() && url.isEmpty()
+    return if (empty) null else side
+}
 
 class Burst(val id: Int, val x: Float, val y: Float)
 
@@ -236,6 +256,17 @@ private suspend fun httpPing(url: String, timeoutMs: Int): Boolean = withContext
     }
 }
 
+/** games.json: Cloudflare first, GitHub as backup. A reply that is not JSON counts as a failure. */
+private suspend fun fetchGamesJson(timeoutMs: Int): String? {
+    val t = System.currentTimeMillis()
+    for (base in listOf(CF_URL, GITHUB_URL)) {
+        val raw = httpGet("$base?t=$t", timeoutMs) ?: continue
+        val head = raw.trimStart().take(1)
+        if (head == "{" || head == "[") return raw
+    }
+    return null
+}
+
 /** All app state: settings, favorites, recent, games list, current screen. */
 class Store(context: Context) {
     private val ctx: Context = context.applicationContext
@@ -243,6 +274,9 @@ class Store(context: Context) {
 
     // settings
     var theme by mutableStateOf("dark")
+    /** theme from the admin panel (games.json "themes" + "activeThemeId"); null = built-in colours */
+    var themeDark by mutableStateOf<ThemeSide?>(null)
+    var themeLight by mutableStateOf<ThemeSide?>(null)
     var lang by mutableStateOf("en")
     var sound by mutableStateOf(true)
     var vib by mutableStateOf(true)
@@ -616,6 +650,7 @@ class Store(context: Context) {
     fun allowedHosts(): Set<String> {
         val out = HashSet<String>()
         try { URL(GITHUB_URL).host?.let { out.add(it.lowercase()) } } catch (e: Exception) { }
+        try { URL(CF_URL).host?.let { out.add(it.lowercase()) } } catch (e: Exception) { }
         for (g in games) {
             try {
                 val u = URL(g.url.trim())
@@ -750,6 +785,8 @@ class Store(context: Context) {
             var pUrl = ""
             var tUrl = ""
             var aUrl = ""
+            var themeD: ThemeSide? = null
+            var themeL: ThemeSide? = null
             var dlAfter = 3
             var capMb = 500
             var maxMb = 150
@@ -762,6 +799,18 @@ class Store(context: Context) {
                 pUrl = cleanLink(o.optString("privacyUrl", ""))
                 tUrl = cleanLink(o.optString("termsUrl", ""))
                 aUrl = cleanLink(o.optString("aboutUrl", ""))
+                val tid = o.optString("activeThemeId", "")
+                val ta = o.optJSONArray("themes")
+                if (tid.isNotEmpty() && ta != null) {
+                    for (i in 0 until ta.length()) {
+                        val t = ta.optJSONObject(i) ?: continue
+                        if (t.optString("id") == tid) {
+                            themeD = parseThemeSide(t)                       // flat fields = dark mode
+                            themeL = parseThemeSide(t.optJSONObject("light")) // "light" object = light mode
+                            break
+                        }
+                    }
+                }
                 // optional new fields (old app versions ignore them)
                 dlAfter = o.optInt("autoDownloadAfter", 3).coerceIn(1, 50)
                 capMb = o.optInt("packCapMb", 500).coerceIn(50, 5000)
@@ -773,6 +822,8 @@ class Store(context: Context) {
             privacyUrl = pUrl
             termsUrl = tUrl
             aboutUrl = aUrl
+            themeDark = themeD
+            themeLight = themeL
             val list = parseGames(arr)
             if (list.isEmpty()) {
                 // valid file but every game is switched off / none exist: show the "no games" message
@@ -792,6 +843,8 @@ class Store(context: Context) {
             games = list.map { PackManager.decorate(ctx, it) }
             cats = cl
             dataError = ""
+            // save every icon / banner on the phone once (works offline afterwards)
+            R7Images.prefetch(ctx, list.flatMap { listOf(it.logo, it.hero) } + cl.map { it.icon } + TRENDING_ICON + listOfNotNull(themeD?.url, themeL?.url))
             true
         } catch (e: Exception) {
             if (games.isEmpty()) dataError = "bad"
@@ -812,7 +865,8 @@ class Store(context: Context) {
 
     private suspend fun netOK(): Boolean {
         if (!isOnline()) return false
-        return httpPing(GITHUB_URL + "?t=" + System.currentTimeMillis(), 6000)
+        val t = System.currentTimeMillis()
+        return httpPing(CF_URL + "?t=" + t, 6000) || httpPing(GITHUB_URL + "?t=" + t, 6000)
     }
 
     suspend fun load() {
@@ -830,7 +884,7 @@ class Store(context: Context) {
                 loaded = true
             }
             val raw = if (online) {
-                httpGet(GITHUB_URL + "?t=" + System.currentTimeMillis(), if (games.isEmpty()) 2500 else 8000)
+                fetchGamesJson(if (games.isEmpty()) 2500 else 8000)
             } else null
             if (raw == null) {
                 dataError = ""
@@ -873,7 +927,7 @@ class Store(context: Context) {
             return
         }
         lastFetchAt = android.os.SystemClock.elapsedRealtime()
-        val raw = httpGet(GITHUB_URL + "?t=" + System.currentTimeMillis(), 8000) ?: return
+        val raw = fetchGamesJson(8000) ?: return
         if (raw == lastRaw) return
         if (applyRaw(raw)) {
             lastRaw = raw

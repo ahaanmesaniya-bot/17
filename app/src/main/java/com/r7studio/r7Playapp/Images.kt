@@ -35,14 +35,50 @@ object R7Images {
                 .diskCachePolicy(CachePolicy.ENABLED)
                 .memoryCache { MemoryCache.Builder(app).maxSizePercent(0.20).build() }
                 .diskCache {
+                    // Saved in the app's PRIVATE FILES folder (not cacheDir): Android does not wipe it when
+                    // storage runs low, so an icon / banner is downloaded ONCE and then works offline.
                     DiskCache.Builder()
-                        .directory(app.cacheDir.resolve("r7_images"))
-                        .maxSizePercent(0.02)
+                        .directory(app.filesDir.resolve("r7_images"))
+                        .maxSizeBytes(150L * 1024 * 1024)
                         .build()
                 }
                 .build()
             loader = l
+            // the old, wipeable cache folder is no longer used
+            try { app.cacheDir.resolve("r7_images").deleteRecursively() } catch (e: Exception) { }
             return l
+        }
+    }
+
+    /**
+     * Downloads every icon / banner in the list into the saved image folder, one time, in the
+     * background. Pictures that are already saved are skipped (no network). Call it after games.json
+     * was received, so the pictures are there even when the phone goes offline later.
+     */
+    @OptIn(coil.annotation.ExperimentalCoilApi::class)
+    fun prefetch(ctx: Context, urls: Collection<String>) {
+        try {
+            val l = get(ctx)
+            val dc = l.diskCache
+            for (raw in urls.toSet()) {
+                val clean = cleanImageUrl(raw)
+                if (!clean.startsWith("https://")) continue
+                val have = try {
+                    val snap = dc?.openSnapshot(clean)
+                    snap?.close()
+                    snap != null
+                } catch (e: Exception) { false }
+                if (have) continue
+                l.enqueue(
+                    ImageRequest.Builder(ctx.applicationContext)
+                        .data(clean)
+                        .diskCacheKey(clean)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .size(64)
+                        .build()
+                )
+            }
+        } catch (e: Exception) {
         }
     }
 }

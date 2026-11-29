@@ -52,7 +52,9 @@ fun R7App(store: Store) {
         "auto" -> isSystemInDarkTheme()
         else -> true
     }
-    val c = if (dark) DarkColors else LightColors
+    val base = if (dark) DarkColors else LightColors
+    val side = if (dark) store.themeDark else store.themeLight
+    val c = remember(base, side) { base.withTheme(side) }
 
     // first load + offline checks + live refresh (same timings as the HTML app)
     LaunchedEffect(Unit) {
@@ -92,6 +94,12 @@ fun R7App(store: Store) {
                     )
                 }
         ) {
+            // background picture of the admin theme (own link for dark and for light mode)
+            val bgUrl = side?.url.orEmpty()
+            if (bgUrl.isNotEmpty()) {
+                R7Image(url = bgUrl, modifier = Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.55f)))
+            }
             Column(
                 Modifier
                     .fillMaxSize()

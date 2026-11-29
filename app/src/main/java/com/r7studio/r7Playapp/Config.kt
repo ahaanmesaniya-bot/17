@@ -14,7 +14,7 @@ object Config {
      * ONLINE games (links in games.json) get the ads bridge (R7Ads) only if their page is on one of these
      * hosts. Put ONLY your own domains here (exact host, https). Games packed inside the app always have it.
      */
-    val AD_TRUSTED_HOSTS: Set<String> = setOf("ahaanmesaniya-bot.github.io")
+    val AD_TRUSTED_HOSTS: Set<String> = setOf("ahaanmesaniya-bot.github.io", "r7-database.pages.dev")
 
     // Default legal links (used when games.json does not set privacyUrl / termsUrl / aboutUrl)
     const val PRIVACY_URL = "https://ahaanmesaniya-bot.github.io/Privacy-policy/privacy-policy-en.html"

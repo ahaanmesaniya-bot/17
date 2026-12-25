@@ -458,8 +458,10 @@ class AdManager(private val activity: Activity, private val store: Store) {
  * Home-screen banner slot. Shows nothing until the banner has loaded, so there is never an empty gap.
  */
 @Composable
-fun BannerSlot(store: Store) {
+fun BannerSlot(store: Store, inGame: Boolean = false) {
     val ads = store.ads ?: return
+    // there is only one banner view: the screen behind an open game must let go of it
+    if ((store.game != null) != inGame) return
     if (!ads.bannerLoaded) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Box(

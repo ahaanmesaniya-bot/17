@@ -37,6 +37,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -195,7 +197,7 @@ private fun buildGame(
     s.allowUniversalAccessFromFileURLs = false
     // Games packed inside the app never need the internet: block the network for them, so a font / CDN /
     // tracker request inside the page can never wait for (or fail because of) a missing connection.
-    s.blockNetworkLoads = OfflineGames.isLocalUrl(game.url)
+    s.blockNetworkLoads = OfflineGames.isLocalUrl(game.url) && OfflineGames.of(game.url)?.net != true
     s.setSupportZoom(false)
     s.builtInZoomControls = false
     s.textZoom = 100
@@ -411,21 +413,24 @@ fun GamePlayer(store: Store, game: Game) {
             .background(Color.Black)
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                try {
-                    val h = buildGame(ctx, store, game, onLoaded = { loading = false }, onFailed = { })
-                    holderRef[0] = h
-                    h.container
-                } catch (e: Throwable) {
-                    // phone has no / a disabled WebView: do not crash, tell the user
-                    store.toast(store.t("noWebView"))
-                    store.closeGame()
-                    FrameLayout(ctx)
+        Column(Modifier.fillMaxSize()) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                factory = { ctx ->
+                    try {
+                        val h = buildGame(ctx, store, game, onLoaded = { loading = false }, onFailed = { })
+                        holderRef[0] = h
+                        h.container
+                    } catch (e: Throwable) {
+                        // phone has no / a disabled WebView: do not crash, tell the user
+                        store.toast(store.t("noWebView"))
+                        store.closeGame()
+                        FrameLayout(ctx)
+                    }
                 }
-            }
-        )
+            )
+            if (OfflineGames.of(game.url)?.bannerAd == true) BannerSlot(store, inGame = true)
+        }
 
         AnimatedVisibility(
             visible = loading,

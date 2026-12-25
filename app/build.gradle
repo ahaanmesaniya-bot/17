@@ -158,8 +158,6 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     implementation 'io.coil-kt:coil-compose:2.7.0'
 
-    // background pack downloads (Wi-Fi only, resumes, runs even when the app is closed)
-    implementation 'androidx.work:work-runtime-ktx:2.9.1'
 
     // secure JS <-> Kotlin channel with origin rules (online games' ads bridge)
     implementation 'androidx.webkit:webkit:1.12.1'

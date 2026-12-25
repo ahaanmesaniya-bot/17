@@ -40,30 +40,6 @@ private fun hexColor(s: String): Color? = try {
     null
 }
 
-/** Colours of the theme chosen in the admin panel. Empty / wrong values keep the built-in colour. */
-fun R7Colors.withTheme(t: ThemeSide?): R7Colors {
-    if (t == null) return this
-    val pc = hexColor(t.primary)
-    val bgc = hexColor(t.bg)
-    val cardc = hexColor(t.card)
-    val txc = hexColor(t.text)
-    val prim = pc ?: this.p
-    val tx = txc ?: this.tx
-    return R7Colors(
-        bg = bgc ?: this.bg,
-        bg2 = cardc ?: this.bg2,
-        card = cardc ?: this.card,
-        tx = tx,
-        mu = if (txc != null) txc.copy(alpha = 0.62f) else this.mu,
-        bd = if (txc != null) txc.copy(alpha = 0.12f) else this.bd,
-        p = prim,
-        hi = this.hi,
-        on = if (pc != null) (if (prim.luminance() > 0.5f) Color(0xFF02202F) else Color.White) else this.on,
-        navOn = prim,
-        dark = this.dark
-    )
-}
-
 class R7Font(val family: FontFamily, val weight: FontWeight)
 
 /**

@@ -290,7 +290,7 @@ fun LoadFailed(store: Store) {
         if (e == "bad") store.t("errBad") else if (e == "empty") store.t("errEmpty") else "Can't load games",
         if (e == "bad") store.t("errBadD") else if (e == "empty") store.t("errEmptyD") else "Check your internet connection and try again.",
         store.t("retry")
-    ) { scope.launch { store.reload() } }
+    ) { store.load() }
 }
 
 // ---------------------------------------------------------------- HOME
@@ -302,15 +302,8 @@ fun HomeScreen(store: Store) {
         if (g.isEmpty()) {
             if (!store.loaded) SkeletonHome(cols) else LoadFailed(store)
         } else {
-            val hero = remember(g) {
-                var f = g.filter { it.featured && (it.hero.isNotEmpty() || it.logo.isNotEmpty()) }
-                if (f.isEmpty()) f = g.filter { it.logo.isNotEmpty() }.take(5)
-                if (f.isEmpty()) f = g.take(5)
-                f
-            }
             val fresh = remember(g) { g.filter { it.isNew } }
             LazyColumn(Modifier.pageWidth(), contentPadding = PagePad) {
-                item { Hero(store, hero) }
                 item { BannerSlot(store) }
                 if (fresh.isNotEmpty()) {
                     item { SectionTitle(store.t("nw")) }
@@ -327,99 +320,6 @@ fun HomeScreen(store: Store) {
                 }
                 item { SectionTitle(store.t("all")) }
                 gameGrid(store, g, cols, "home:all")
-            }
-        }
-    }
-}
-
-@Composable
-fun Hero(store: Store, list: List<Game>) {
-    val c = LocalR7.current
-    val shape = RoundedCornerShape(22.dp)
-    val pager = rememberPagerState(pageCount = { list.size })
-
-    LaunchedEffect(list.size) {
-        if (list.size > 1) {
-            while (true) {
-                delay(4500)
-                if (store.game == null) {
-                    pager.animateScrollToPage((pager.currentPage + 1) % list.size, animationSpec = tween(800, easing = R7Ease))
-                }
-            }
-        }
-    }
-
-    val inf = rememberInfiniteTransition(label = "kb")
-    val kb by inf.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "kbs"
-    )
-
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(190.dp)
-            .clip(shape)
-            .background(c.card)
-    ) {
-        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-            val g = list[page]
-            val img = if (g.hero.isNotEmpty()) g.hero else g.logo
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(c.p)
-                    .r7Click(store, 1f) { store.play(g) }
-            ) {
-                if (img.isNotEmpty()) {
-                    R7Image(
-                        url = img,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            val s = if (store.anim) kb else 1f
-                            scaleX = s
-                            scaleY = s
-                        }
-                    )
-                }
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0.30f to Color.Transparent,
-                            1f to Color(0xE6030E18)
-                        )
-                    )
-                )
-                Row(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        R7Text(g.title, 22f, R7Fonts.fredoka, Color.White, maxLines = 2, lineHeight = 24f)
-                        R7Text(g.type, 11f, R7Fonts.regular, Color.White.copy(alpha = 0.8f), maxLines = 1)
-                    }
-                    PlayPill(store.t("play"))
-                }
-            }
-        }
-        if (list.size > 1) {
-            Row(
-                Modifier.align(Alignment.TopEnd).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                list.indices.forEach { i ->
-                    val on = pager.currentPage == i
-                    val w by animateDpAsState(if (on) 18.dp else 6.dp, tween(300), label = "dot")
-                    Box(
-                        Modifier
-                            .width(w)
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (on) c.p else Color.White.copy(alpha = 0.45f))
-                    )
-                }
             }
         }
     }
@@ -699,13 +599,6 @@ fun SettingsScreen(store: Store) {
                     R7Switch(store, store.anim) {
                         store.anim = !store.anim
                         store.save()
-                    }
-                })
-            }
-            item {
-                SettingRow(store, 14, Icons.Filled.Download, store.t("autoDl"), sub = store.t("autoDlD"), trailing = {
-                    R7Switch(store, store.autoDownload) {
-                        store.changeAutoDownload(!store.autoDownload)
                     }
                 })
             }

@@ -43,9 +43,9 @@ object OfflineGames {
         Local("Tap Away Arrows", "Puzzle", "tap_away_arrows.html", listOf("tapaway", "taparrow", "arrowpuzzle", "aeropuzzle", "arrowaway", "arrowsaway", "arrowescape", "tapaero")),
         Local("Cap Sort", "Puzzle", "cap_sort.html", net = false, bannerAd = true),
         Local("Goti Football", "2 Player", "goti_football.html", net = false, bannerAd = false),
-        Local("Kumhar Studio", "3D", "matka_master.html", net = true, bannerAd = true),
-        Local("Mini Block World", "3D", "mini_block_world.html", net = true, bannerAd = false),
-        Local("Pizza Shop Tycoon", "3D", "pizza_tycoon.html", net = true, bannerAd = false),
+        Local("Kumhar Studio", "3D", "matka_master.html", net = false, bannerAd = true),
+        Local("Mini Block World", "3D", "mini_block_world.html", net = false, bannerAd = false),
+        Local("Pizza Shop Tycoon", "3D", "pizza_tycoon.html", net = false, bannerAd = false),
         Local("Wood Screw Puzzle", "Puzzle", "wood_screw.html", net = false, bannerAd = true),
         Local("Ball Sort", "Puzzle", "ball_sort.html", net = false, bannerAd = true),
         Local("Card Match", "Brain", "card_match.html", net = false, bannerAd = true),
@@ -111,6 +111,14 @@ object OfflineGames {
         if (!p.startsWith("/games/")) return notFound()
         val name = p.removePrefix("/games/")
         if (name == "_restore.html") return restorePage(u)
+        // the 3D library shared by the 3D games, packed inside the APK
+        if (name == "three.min.js") {
+            return try {
+                WebResourceResponse("application/javascript", "utf-8", ctx.assets.open("games/three.min.js"))
+            } catch (e: Exception) {
+                notFound()
+            }
+        }
         // only the known game pages can be opened (no other file of the APK)
         if (all.none { it.page == name }) return notFound()
         return try {

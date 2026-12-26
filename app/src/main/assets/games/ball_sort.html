@@ -634,7 +634,7 @@ function needItem(k){
   if(!isOn()){offToast();return}
   showAd(()=>{inv[k]++;saveInv();chime([660,990]);$(NEEDBTN[k]).click()});
 }
-function offToast(){const t=$('offt');t.innerHTML=wifiImg+'<span>Internet nahin hai, isliye ad nahin chalegi</span>';t.hidden=false;buzz(30);clearTimeout(offToast.h);offToast.h=setTimeout(()=>{t.hidden=true},3000)}
+function offToast(){if(window.R7Ads&&!R7Ads.isOnline()&&R7Ads.noNet)R7Ads.noNet();const t=$('offt');t.innerHTML=wifiImg+'<span>Internet nahin hai, isliye ad nahin chalegi</span>';t.hidden=false;buzz(30);clearTimeout(offToast.h);offToast.h=setTimeout(()=>{t.hidden=true},3000)}
 function money(n){coins+=n;try{localStorage.setItem('coins',coins)}catch(_){}$('mcn').textContent=coins;$('shcn').textContent=coins;if(!$('shopscr').hidden)renderShop()}
 money(0);
 const shut=()=>{clearInterval(adTimer);adTimer=0;$('win').hidden=true};
@@ -649,7 +649,7 @@ const wifiImg='<img class="nowifi" src="'+NOWIFI+'" alt="Internet nahin hai">';
 const isOn=()=>R7.on();
 let adIv=0,trial='';
 function adUI(){$('bnr').hidden=!isOn();try{fit()}catch(_){}const b=$('ad'),on=isOn();b.classList.toggle('off',!on);b.innerHTML=on?'WATCH':wifiImg;if(!$('shopscr').hidden)renderThemes()}
-function offNote(m){$('note').textContent=m||'Internet nahin hai, isliye ad nahin chalega. Game phir bhi khel sakte ho!';buzz(30)}
+function offNote(m){if(window.R7Ads&&!R7Ads.isOnline()&&R7Ads.noNet)R7Ads.noNet();$('note').textContent=m||'Internet nahin hai, isliye ad nahin chalega. Game phir bhi khel sakte ho!';buzz(30)}
 function endAd(){clearInterval(adIv);adIv=0;$('adscr').hidden=true}
 function showAd(done,fail){return R7.rw(done,fail);
   if(adIv)return;

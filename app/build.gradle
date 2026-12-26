@@ -8,11 +8,14 @@ plugins {
 // Debug builds ALWAYS use Google's official TEST ids. Release builds use ONLY the real ids below.
 // A release build (assembleRelease / bundleRelease) FAILS with a clear message if any real id is empty,
 // is a placeholder, has a wrong format, is a Google TEST id, or belongs to a different AdMob publisher.
-def ADMOB_REAL_APP_ID = "ca-app-pub-8981669587444390~9685064037" // ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
-def ADMOB_REAL_BANNER = "ca-app-pub-8981669587444390/8479793577" // ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
-def ADMOB_REAL_INTERSTITIAL = "ca-app-pub-8981669587444390/5277693971" // ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
-def ADMOB_REAL_REWARDED = "ca-app-pub-8981669587444390/8040809878" // ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
+def ADMOB_REAL_APP_ID = "ca-app-pub-2908567897609800~1786933658" // ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+def ADMOB_REAL_BANNER = "ca-app-pub-2908567897609800/5096970779" // ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
+def ADMOB_REAL_INTERSTITIAL = "ca-app-pub-2908567897609800/8914439628" // ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
+def ADMOB_REAL_REWARDED = "ca-app-pub-2908567897609800/9652806225" // ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
 
+def ADMOB_REAL_NATIVE = "ca-app-pub-2908567897609800/5138846148"
+
+def ADMOB_TEST_NATIVE = "ca-app-pub-3940256099942544/2247696110"
 def ADMOB_TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 def ADMOB_TEST_BANNER = "ca-app-pub-3940256099942544/6300978111"
 def ADMOB_TEST_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712"
@@ -34,11 +37,12 @@ def admobCheck = { String label, String value, String re ->
 admobCheck("ADMOB_REAL_APP_ID", ADMOB_REAL_APP_ID, '^ca-app-pub-\\d{16}~\\d{10}$')
 admobCheck("ADMOB_REAL_BANNER", ADMOB_REAL_BANNER, '^ca-app-pub-\\d{16}/\\d{10}$')
 admobCheck("ADMOB_REAL_INTERSTITIAL", ADMOB_REAL_INTERSTITIAL, '^ca-app-pub-\\d{16}/\\d{10}$')
+admobCheck("ADMOB_REAL_NATIVE", ADMOB_REAL_NATIVE, '^ca-app-pub-\\d{16}/\\d{10}$')
 admobCheck("ADMOB_REAL_REWARDED", ADMOB_REAL_REWARDED, '^ca-app-pub-\\d{16}/\\d{10}$')
 if (admobProblems.isEmpty()) {
-    def pubs = [ADMOB_REAL_APP_ID, ADMOB_REAL_BANNER, ADMOB_REAL_INTERSTITIAL, ADMOB_REAL_REWARDED]
+    def pubs = [ADMOB_REAL_APP_ID, ADMOB_REAL_BANNER, ADMOB_REAL_INTERSTITIAL, ADMOB_REAL_REWARDED, ADMOB_REAL_NATIVE]
             .collect { it.substring("ca-app-pub-".length(), "ca-app-pub-".length() + 16) }.unique()
-    if (pubs.size() != 1) admobProblems << "the 4 real ids belong to different publishers: ${pubs}"
+    if (pubs.size() != 1) admobProblems << "the real ids belong to different publishers: ${pubs}"
 }
 gradle.taskGraph.whenReady { graph ->
     def releaseBuild = graph.allTasks.any { it.path.startsWith(":app:") && it.name.toLowerCase().contains("release") }
@@ -99,6 +103,7 @@ android {
             buildConfigField "String", "ADMOB_BANNER", "\"${ADMOB_TEST_BANNER}\""
             buildConfigField "String", "ADMOB_INTERSTITIAL", "\"${ADMOB_TEST_INTERSTITIAL}\""
             buildConfigField "String", "ADMOB_REWARDED", "\"${ADMOB_TEST_REWARDED}\""
+            buildConfigField "String", "ADMOB_NATIVE", "\"${ADMOB_TEST_NATIVE}\""
         }
         release {
             // real ids only (validated by the release safety gate above)
@@ -106,6 +111,7 @@ android {
             buildConfigField "String", "ADMOB_BANNER", "\"${ADMOB_REAL_BANNER}\""
             buildConfigField "String", "ADMOB_INTERSTITIAL", "\"${ADMOB_REAL_INTERSTITIAL}\""
             buildConfigField "String", "ADMOB_REWARDED", "\"${ADMOB_REAL_REWARDED}\""
+            buildConfigField "String", "ADMOB_NATIVE", "\"${ADMOB_REAL_NATIVE}\""
             if (canSign) {
                 signingConfig signingConfigs.release
             }

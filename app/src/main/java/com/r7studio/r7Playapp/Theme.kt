@@ -81,3 +81,34 @@ object R7Fonts {
         return R7Font(FontFamily.SansSerif, FontWeight.Bold)
     }
 }
+
+/** the accent colours the player can pick in Settings */
+val ACCENTS = linkedMapOf(
+    "blue" to Color(0xFF03A9F4), "cherry" to Color(0xFFD2143A), "yellow" to Color(0xFFF5B800),
+    "black" to Color(0xFF151515), "pink" to Color(0xFFE91E8C), "orange" to Color(0xFFF57C00),
+    "green" to Color(0xFF1FA855)
+)
+
+fun paletteFor(accent: String, dark: Boolean): R7Colors {
+    val base = if (dark) DarkColors else LightColors
+    val picked = ACCENTS[accent]
+    if (accent == "blue" || picked == null) return base
+    fun mix(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t)
+    // black buttons would vanish on a dark screen, so dark mode uses light grey for "black"
+    val p = if (dark && accent == "black") Color(0xFFD9DEE3) else picked
+    val on = if (p.luminance() > 0.25f) Color(0xFF141414) else Color.White
+    return if (dark) {
+        val night = Color(0xFF080808)
+        R7Colors(
+            bg = mix(night, p, 0.06f), bg2 = mix(night, p, 0.10f), card = mix(night, p, 0.15f),
+            tx = Color(0xFFF6F6F6), mu = mix(Color(0xFFA6A6A6), p, 0.25f), bd = p.copy(alpha = 0.18f),
+            p = p, hi = base.hi, on = on, navOn = mix(p, Color.White, 0.15f), dark = true
+        )
+    } else {
+        R7Colors(
+            bg = mix(Color.White, p, 0.07f), bg2 = Color.White, card = Color.White,
+            tx = mix(Color(0xFF141414), p, 0.15f), mu = mix(Color(0xFF666666), p, 0.20f), bd = p.copy(alpha = 0.18f),
+            p = p, hi = base.hi, on = on, navOn = mix(p, Color.Black, if (accent == "yellow") 0.40f else 0.10f), dark = false
+        )
+    }
+}

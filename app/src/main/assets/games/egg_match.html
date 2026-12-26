@@ -383,7 +383,7 @@ const isOn=()=>R7.on();
 const AD_EVERY=2; /* har kitne game (jeet ya haar) ke ant par ad */
 let adIv=0,games=0;
 try{games=+localStorage.getItem('egg_games')||0}catch(e){}
-function offToast(m){const t=$('offt');t.innerHTML=wifiImg+'<span>'+(m||'Internet nahin hai, isliye ad nahin chalegi')+'</span>';t.hidden=false;clearTimeout(offToast.h);offToast.h=setTimeout(()=>{t.hidden=true},3000)}
+function offToast(m){if(window.R7Ads&&!R7Ads.isOnline()&&R7Ads.noNet)R7Ads.noNet();const t=$('offt');t.innerHTML=wifiImg+'<span>'+(m||'Internet nahin hai, isliye ad nahin chalegi')+'</span>';t.hidden=false;clearTimeout(offToast.h);offToast.h=setTimeout(()=>{t.hidden=true},3000)}
 function endAd(){clearInterval(adIv);adIv=0;$('adscr').hidden=true}
 function showAd(done,fail){return R7.rw(done,fail);
   if(adIv)return;

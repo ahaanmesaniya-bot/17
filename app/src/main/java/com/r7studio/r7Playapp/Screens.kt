@@ -319,7 +319,12 @@ fun HomeScreen(store: Store) {
                     }
                 }
                 item { SectionTitle(store.t("all")) }
-                gameGrid(store, g, cols, "home:all")
+                // a native ad after every 6 games (rounded up to full rows)
+                val per = (6 + cols - 1) / cols * cols
+                g.chunked(per).forEachIndexed { k, part ->
+                    gameGrid(store, part, cols, "home:all$k")
+                    if (part.size == per && (k + 1) * per < g.size) item { NativeSlot(store, k) }
+                }
             }
         }
     }
@@ -577,6 +582,7 @@ fun SettingsScreen(store: Store) {
                     }
                 })
             }
+            item { AccentRow(store) }
             item {
                 SettingRow(store, 1, Icons.Filled.Language, store.t("lang"), trailing = {
                     Seg(store, listOf("en" to "English", "hi" to "हिन्दी"), store.lang) {
@@ -614,6 +620,33 @@ fun SettingsScreen(store: Store) {
             item { SettingRow(store, 10, Icons.Filled.Description, store.t("terms"), onClick = { store.openLegal("terms") }) }
             item { SettingRow(store, 11, Icons.Filled.Info, store.t("about"), onClick = { store.openAbout() }) }
             item { SettingRow(store, 12, Icons.Filled.Info, "R7 Studio", sub = "R7 Play v$version") }
+        }
+    }
+}
+
+@Composable
+fun AccentRow(store: Store) {
+    val c = LocalR7.current
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp)
+            .background(c.card, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .padding(14.dp)
+    ) {
+        R7Text(store.t("color"), 14f, R7Fonts.medium, c.tx)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            ACCENTS.forEach { (key, col) ->
+                Box(
+                    Modifier.size(34.dp)
+                        .border(if (store.accent == key) 3.dp else 1.dp, if (store.accent == key) c.tx else c.bd, androidx.compose.foundation.shape.CircleShape)
+                        .padding(5.dp)
+                        .background(col, androidx.compose.foundation.shape.CircleShape)
+                        .clickable {
+                            store.accent = key
+                            store.save()
+                        }
+                )
+            }
         }
     }
 }

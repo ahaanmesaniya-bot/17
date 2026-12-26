@@ -238,7 +238,7 @@ function isOn(){return R7.on()}
 var AD_EVERY=2; /* har kitne game (jeet ya haar) ke ant par ad */
 var adIv=0,games=0;
 try{games=+localStorage.getItem('mb_games')||0}catch(e){}
-function offToast(m){var t=document.getElementById('offt');t.innerHTML=wifiImg+'<span>'+(m||'Internet nahin hai, isliye ad nahin chalegi')+'</span>';t.hidden=false;clearTimeout(offToast.h);offToast.h=setTimeout(function(){t.hidden=true},3000)}
+function offToast(m){if(window.R7Ads&&!R7Ads.isOnline()&&R7Ads.noNet)R7Ads.noNet();var t=document.getElementById('offt');t.innerHTML=wifiImg+'<span>'+(m||'Internet nahin hai, isliye ad nahin chalegi')+'</span>';t.hidden=false;clearTimeout(offToast.h);offToast.h=setTimeout(function(){t.hidden=true},3000)}
 function endAd(){clearInterval(adIv);adIv=0;document.getElementById('adscr').hidden=true}
 function showAd(done,fail){return R7.rw(done,fail);
   if(adIv)return;

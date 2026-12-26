@@ -294,7 +294,7 @@ var wifiImg='<img class="nowifi" src="'+NOWIFI+'" alt="Internet nahin hai">';
 function isOn(){return R7.on()}
 var adIv=0,games=0;
 try{games=+localStorage.getItem('cm_games')||0}catch(e){}
-function offToast(m){var t=$("offt");t.innerHTML=wifiImg+'<span>'+(m||'Internet nahin hai, isliye ad nahin chalegi')+'</span>';t.hidden=false;clearTimeout(offToast.h);offToast.h=setTimeout(function(){t.hidden=true},3000)}
+function offToast(m){if(window.R7Ads&&!R7Ads.isOnline()&&R7Ads.noNet)R7Ads.noNet();var t=$("offt");t.innerHTML=wifiImg+'<span>'+(m||'Internet nahin hai, isliye ad nahin chalegi')+'</span>';t.hidden=false;clearTimeout(offToast.h);offToast.h=setTimeout(function(){t.hidden=true},3000)}
 function endAd(){clearInterval(adIv);adIv=0;$("adscr").hidden=true}
 function showAd(done){return R7.rw(done);
   if(adIv)return;

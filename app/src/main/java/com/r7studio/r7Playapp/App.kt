@@ -1,5 +1,8 @@
 package com.r7studio.r7Playapp
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -52,7 +55,16 @@ fun R7App(store: Store) {
         "auto" -> isSystemInDarkTheme()
         else -> true
     }
-    val c = if (dark) DarkColors else LightColors
+    val c = paletteFor(store.accent, dark)
+
+    // only these games are played sideways; everything else stays upright
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val page = store.game?.url?.substringAfterLast('/')
+    LaunchedEffect(page) {
+        activity?.requestedOrientation =
+            if (page in LANDSCAPE_PAGES) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
 
     LaunchedEffect(Unit) {
         store.load()
@@ -87,7 +99,39 @@ fun R7App(store: Store) {
             ConfirmClearLayer(store)
             ToastLayer(store)
             BurstLayer(store)
+            NoNetLayer(store)
             SplashOverlay()
+        }
+    }
+}
+
+private val LANDSCAPE_PAGES = setOf("hill_adventure.html", "goti_football.html", "mini_block_world.html")
+
+/** "no internet" popup with a close button */
+@Composable
+fun NoNetLayer(store: Store) {
+    if (!store.noNet) return
+    val c = LocalR7.current
+    androidx.activity.compose.BackHandler { store.noNet = false }
+    Box(
+        Modifier.fillMaxSize().background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { } },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.width(280.dp).background(c.card, androidx.compose.foundation.shape.RoundedCornerShape(22.dp))) {
+            Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    painter = painterResource(R.drawable.no_internet),
+                    contentDescription = null,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(c.tx),
+                    modifier = Modifier.width(110.dp)
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 18.dp))
+                R7Text(store.t("chkNet"), 15f, R7Fonts.semi, c.tx, align = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).size(48.dp).clickable { store.noNet = false },
+                contentAlignment = Alignment.Center
+            ) { R7Text("✕", 20f, R7Fonts.semi, c.tx) }
         }
     }
 }
@@ -152,7 +196,7 @@ fun SplashOverlay() {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(Color.White)
                 .pointerInput(Unit) { detectTapGestures { } },
             contentAlignment = Alignment.Center
         ) {
@@ -161,8 +205,7 @@ fun SplashOverlay() {
                 painter = painterResource(R.drawable.splash_logo),
                 contentDescription = "R7 Studio",
                 modifier = Modifier
-                    .width(200.dp)
-                    .aspectRatio(537f / 500f)
+                    .size(240.dp)
                     .graphicsLayer { alpha = a.value }
             )
         }

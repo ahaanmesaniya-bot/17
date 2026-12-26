@@ -122,6 +122,8 @@ class Store(context: Context) {
     var sound by mutableStateOf(true)
     var vib by mutableStateOf(true)
     var anim by mutableStateOf(true)
+    var accent by mutableStateOf("blue")
+    var noNet by mutableStateOf(false)
     val fav = mutableStateListOf<String>()
     val rec = mutableStateListOf<String>()
     val plays = mutableStateMapOf<String, Int>()
@@ -169,6 +171,7 @@ class Store(context: Context) {
 
     private fun applyState(s: JSONObject) {
         theme = s.optString("theme", "dark")
+        accent = s.optString("accent", "blue")
         lang = s.optString("lang", "en")
         sound = s.optBoolean("sound", true)
         vib = s.optBoolean("vib", true)
@@ -210,6 +213,7 @@ class Store(context: Context) {
     private fun buildState(): JSONObject {
         val s = JSONObject()
         s.put("theme", theme)
+        s.put("accent", accent)
         s.put("lang", lang)
         s.put("sound", sound)
         s.put("vib", vib)
@@ -313,7 +317,7 @@ class Store(context: Context) {
         // fully offline app: only the games packed inside the APK can be opened
         if (!OfflineGames.isLocalUrl(g.url)) return
         if (OfflineGames.of(g.url)?.net == true && !isOnline()) {
-            toast(t("chkNet"))
+            noNet = true
             return
         }
         vibrate(25)

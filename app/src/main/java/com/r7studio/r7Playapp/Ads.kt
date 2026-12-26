@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdListener
@@ -26,6 +27,9 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdView
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
@@ -147,8 +151,30 @@ class AdManager(private val activity: Activity, private val store: Store) {
                 loadBanner()
                 loadInterstitial()
                 loadRewarded()
+                loadNatives()
             }
         }.start()
+    }
+
+    // ------------------------------------------------------------------ native (cards between games)
+
+    val natives = androidx.compose.runtime.mutableStateListOf<NativeAd>()
+    private var nativeAt = 0L
+
+    fun loadNatives() {
+        val now = SystemClock.elapsedRealtime()
+        if (destroyed || !sdkInit.get() || !store.isOnline()) return
+        if (nativeAt != 0L && now - nativeAt < (if (natives.isEmpty()) 60_000L else AD_MAX_AGE_MS)) return
+        nativeAt = now
+        natives.forEach { it.destroy() }
+        natives.clear()
+        try {
+            val loader = AdLoader.Builder(activity, BuildConfig.ADMOB_NATIVE)
+                .forNativeAd { ad -> if (destroyed) ad.destroy() else natives.add(ad) }
+                .build()
+            repeat(2) { loader.loadAd(AdRequest.Builder().build()) }
+        } catch (e: Throwable) {
+        }
     }
 
     // ------------------------------------------------------------------ banner
@@ -406,7 +432,7 @@ class AdManager(private val activity: Activity, private val store: Store) {
     fun showRewarded(result: (Boolean) -> Unit) {
         showRewardedEx { status ->
             when (status) {
-                "offline" -> store.toast(store.t("chkNet"))
+                "offline" -> store.noNet = true
                 "unavailable" -> store.toast(store.t("adNA"))
                 "skipped" -> store.toast(store.t("adSkip"))
             }
@@ -486,6 +512,12 @@ fun BannerSlot(store: Store, inGame: Boolean = false) {
  *   R7Ads.showRewarded(tag)  plays the video; answer arrives in window.r7AdResult(tag, true/false)
  */
 class AdBridge(private val store: Store, private val web: WebView) {
+    /** a game says: a reward ad was wanted but there is no internet */
+    @JavascriptInterface
+    fun noNet() {
+        web.post { store.noNet = true }
+    }
+
     private val main = Handler(Looper.getMainLooper())
 
     private fun isBundledPage(): Boolean = OfflineGames.adsAllowed(web.url ?: "")
@@ -550,3 +582,63 @@ const val GAME_END_HOOK_JS = """
   });
 })();
 """
+
+/** one native ad card, clearly marked "Ad"; shows nothing until an ad has loaded */
+@Composable
+fun NativeSlot(store: Store, index: Int) {
+    val ads = store.ads ?: return
+    androidx.compose.runtime.LaunchedEffect(Unit) { ads.loadNatives() }
+    val ad = ads.natives.getOrNull(index) ?: return
+    val c = LocalR7.current
+    val tx = c.tx.toArgb()
+    val bg = c.card.toArgb()
+    val btn = c.p.toArgb()
+    val on = c.on.toArgb()
+    androidx.compose.runtime.key(ad, bg, btn) {
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            factory = { ctx ->
+                val d = ctx.resources.displayMetrics.density
+                fun px(v: Int) = (v * d).toInt()
+                val view = NativeAdView(ctx)
+                val row = android.widget.LinearLayout(ctx)
+                row.gravity = android.view.Gravity.CENTER_VERTICAL
+                row.setPadding(px(12), px(12), px(12), px(12))
+                row.background = android.graphics.drawable.GradientDrawable().apply { setColor(bg); cornerRadius = 18 * d }
+                val icon = android.widget.ImageView(ctx)
+                row.addView(icon, android.widget.LinearLayout.LayoutParams(px(48), px(48)))
+                val texts = android.widget.LinearLayout(ctx)
+                texts.orientation = android.widget.LinearLayout.VERTICAL
+                texts.setPadding(px(10), 0, px(10), 0)
+                val tag = android.widget.TextView(ctx)
+                tag.text = "Ad"
+                tag.textSize = 11f
+                tag.setTextColor(btn)
+                tag.setTypeface(null, android.graphics.Typeface.BOLD)
+                val head = android.widget.TextView(ctx)
+                head.textSize = 14f
+                head.maxLines = 2
+                head.setTextColor(tx)
+                texts.addView(tag)
+                texts.addView(head)
+                row.addView(texts, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+                val cta = android.widget.TextView(ctx)
+                cta.textSize = 13f
+                cta.setTextColor(on)
+                cta.setPadding(px(14), px(9), px(14), px(9))
+                cta.background = android.graphics.drawable.GradientDrawable().apply { setColor(btn); cornerRadius = 20 * d }
+                row.addView(cta)
+                view.addView(row)
+                view.headlineView = head
+                view.iconView = icon
+                view.callToActionView = cta
+                head.text = ad.headline
+                cta.text = ad.callToAction ?: "Open"
+                val pic = ad.icon?.drawable
+                if (pic != null) icon.setImageDrawable(pic) else icon.visibility = android.view.View.GONE
+                view.setNativeAd(ad)
+                view
+            }
+        )
+    }
+}

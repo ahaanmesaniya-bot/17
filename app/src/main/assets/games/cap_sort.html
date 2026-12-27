@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi"><head><script>window.R7={p:null,on:function(){return window.R7Ads?R7Ads.isOnline():navigator.onLine!==false},rw:function(ok,no){if(!window.R7Ads){if(no)no();return}if(R7.p)return;R7.p={ok:ok,no:no};R7Ads.showRewarded('g')},end:function(){if(window.R7Ads)R7Ads.gameEnd()}};window.r7AdResult=function(t,s){var p=R7.p;R7.p=null;if(p){var f=s?p.ok:p.no;if(f)f()}};</script><style>#bnr,#ban{display:none!important}:root{--bh:0px!important}</style><meta charset="utf-8">
+<html lang="hi"><head><script>(function(){var S=window.Storage&&Storage.prototype;if(!S||S.__r7)return;S.__r7=1;var g=S.getItem,s=S.setItem,r=S.removeItem,ns="g.cap_sort.";function raw(o,n){return o!==window.localStorage||String(n).indexOf("g.")===0}S.getItem=function(n){if(raw(this,n))return g.call(this,n);var v=g.call(this,ns+n);if(v===null&&g.call(this,ns+"~d."+n)===null){v=g.call(this,String(n));if(v!==null){try{if(v.length>20000)r.call(this,String(n));s.call(this,ns+n,v)}catch(e){try{s.call(this,String(n),v)}catch(x){}}}}return v};S.setItem=function(n,v){if(raw(this,n))return s.call(this,n,v);s.call(this,ns+n,v);r.call(this,ns+"~d."+n)};S.removeItem=function(n){if(raw(this,n))return r.call(this,n);r.call(this,ns+n);s.call(this,ns+"~d."+n,"1")};S.clear=function(){var a=[],i,k;for(i=0;i<this.length;i++)a.push(this.key(i));for(i=0;i<a.length;i++){k=a[i];if(k.indexOf(ns)===0)r.call(this,k);else if(k.indexOf("g.")!==0)s.call(this,ns+"~d."+k,"1")}};})();</script><script>window.R7={p:null,on:function(){return window.R7Ads?R7Ads.isOnline():navigator.onLine!==false},rw:function(ok,no){if(!window.R7Ads){if(no)no();return}if(R7.p)return;R7.p={ok:ok,no:no};R7Ads.showRewarded('g')},end:function(){if(window.R7Ads)R7Ads.gameEnd()}};window.r7AdResult=function(t,s){var p=R7.p;R7.p=null;if(p){var f=s?p.ok:p.no;if(f)f()}};</script><style>#bnr,#ban{display:none!important}:root{--bh:0px!important}</style><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CapSort</title>
 <style>
@@ -23,7 +23,7 @@ background:radial-gradient(circle at 18% 8%,rgba(255,255,255,.30) 0,rgba(255,255
 .slot{width:calc((100% - 24px)/5*1.15);background:#e9cf9f;box-shadow:none}
 .slot.sel{outline:4px solid #ff8a1f;outline-offset:2px}
 #ghost{position:fixed;left:0;top:0;z-index:9;pointer-events:none;display:none;will-change:transform}
-#over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20}
+#over{position:fixed;top:0;right:0;bottom:0;left:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20}
 
 #over h2{margin:0 0 6px;font-size:28px}
 button{font:inherit;font-weight:700;margin-top:14px;padding:12px 22px;border-radius:14px;border:3px solid #7a3a28;background:#ff8a1f;color:#fff;font-size:18px}
@@ -51,11 +51,11 @@ button{font:inherit;font-weight:700;margin-top:14px;padding:12px 22px;border-rad
 .nb.off{opacity:.45}
 .sf{position:relative;display:block;width:100%}
 .sf.s{aspect-ratio:420/96}.sf.c{aspect-ratio:420/99}
-.sf img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sf img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none}
 .sn{position:absolute;left:26%;right:5%;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#5a2a1e}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}.bar .pill{padding:3px 2px;min-width:0;border-radius:14px}.bar .pill b{font-size:18px}.bar .pill span{font-size:10px;white-space:nowrap}
 #over .pn{--W:min(88vw,360px,calc(80vh*.752));position:relative;width:var(--W);aspect-ratio:1066/1417}
-#over .pbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#over .pbg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none}
 #over .in{position:absolute;left:8%;right:8%;top:27%;bottom:9%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--W)*.05)}
 #over .sf{flex:none;width:94%}
 #over .sn{font-size:calc(var(--W)*.075)}
@@ -74,7 +74,7 @@ button{font:inherit;font-weight:700;margin-top:14px;padding:12px 22px;border-rad
 @keyframes rise{from{transform:translateY(26px) scale(.75);opacity:0}to{transform:none;opacity:1}}
 #over.show .wt{animation:wdrop .6s cubic-bezier(.2,1.6,.4,1) .2s backwards}
 @keyframes wdrop{from{transform:translateY(-46px) scale(.6);opacity:0}to{transform:none;opacity:1}}
-#over.show.win .pn::after{content:"";position:absolute;inset:0;border-radius:8%;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;animation:shine 1.1s ease-out .7s backwards}
+#over.show.win .pn::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:8%;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;animation:shine 1.1s ease-out .7s backwards}
 @keyframes shine{from{background-position:130% 0;opacity:1}to{background-position:-30% 0;opacity:0}}
 
 /* ===== AD (placeholder) ===== */
@@ -83,7 +83,7 @@ button{font:inherit;font-weight:700;margin-top:14px;padding:12px 22px;border-rad
 #bnr{flex:none;display:flex;justify-content:center}
 #bnr[hidden],#adscr[hidden],#offt[hidden]{display:none}
 #bnr img{display:block;width:min(100%,468px);height:auto;aspect-ratio:960/127;border-radius:6px}
-#adscr{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 22px system-ui,sans-serif;text-align:center;touch-action:none}
+#adscr{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 22px system-ui,sans-serif;text-align:center;touch-action:none}
 #adscr b{font:900 min(40vw,170px)/1 system-ui,sans-serif;color:#fff}
 #adscr small{font:600 15px system-ui,sans-serif;opacity:.75}
 #offt{position:fixed;left:50%;top:42%;transform:translateX(-50%);z-index:55;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 22px;border-radius:18px;background:#000e;border:2px solid #fff;color:#fff;font:700 16px system-ui,sans-serif;text-align:center;width:min(86vw,320px);pointer-events:none}

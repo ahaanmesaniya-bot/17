@@ -183,7 +183,7 @@ fun Header(store: Store) {
             contentDescription = "R7 Play",
             modifier = Modifier.size(44.dp)
         )
-        R7Text("R7 Play", 22f, R7Fonts.fredoka, c.p, maxLines = 1)
+        R7Text("R7 Play", 22f, R7Fonts.fredoka, if (c.dark) c.tx else c.p, maxLines = 1)
     }
 }
 
@@ -250,7 +250,7 @@ fun BottomNav(store: Store) {
                         }
                     )
                     Spacer(Modifier.height(3.dp))
-                    R7Text(store.t(k), 11f, if (on) R7Fonts.semi else R7Fonts.regular, if (on) c.navOn else c.mu, maxLines = 1)
+                    R7Text(store.t(k), 11f, if (on) R7Fonts.semi else R7Fonts.regular, if (on) (if (c.dark) c.tx else c.navOn) else c.mu, maxLines = 1)
                 }
             }
         }
@@ -508,7 +508,7 @@ fun TopScreen(store: Store) {
                     ) {
                         R7Text(
                             "${i + 1}", 22f, R7Fonts.fredoka,
-                            if (i < 3) c.navOn else c.mu,
+                            if (i < 3) (if (c.dark) c.tx else c.navOn) else c.mu,
                             Modifier.width(30.dp), align = TextAlign.Center
                         )
                         Spacer(Modifier.width(12.dp))

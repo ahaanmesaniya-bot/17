@@ -56,8 +56,8 @@ gradle.taskGraph.whenReady { graph ->
 // versionCode rises by itself with every GitHub Actions run (a new APK can always be installed over the old one).
 // +100 keeps it above any number used before. Local builds use 2.
 def r7Run = System.getenv("GITHUB_RUN_NUMBER")
-def r7VersionCode = r7Run ? (r7Run.toInteger() + 100) : 2
-def r7VersionName = "1.1"
+def r7VersionCode = r7Run ? (r7Run.toInteger() + 200) : 2
+def r7VersionName = "1.2"
 
 // ===== Release signing: from environment variables only (GitHub secrets) =====
 // (Optional. Without the key the build still works and gives a test APK; for real releases see SIGNING_SETUP.md)

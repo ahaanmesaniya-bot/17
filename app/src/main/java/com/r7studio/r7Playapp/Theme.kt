@@ -13,15 +13,15 @@ import androidx.compose.ui.text.font.FontWeight
 /** cubic-bezier(.22,1,.36,1) - the easing used all over the original design */
 val R7Ease = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
-class R7Colors(
+data class R7Colors(
     val bg: Color, val bg2: Color, val card: Color, val tx: Color, val mu: Color, val bd: Color,
     val p: Color, val hi: Color, val on: Color, val navOn: Color, val dark: Boolean
 )
 
 val DarkColors = R7Colors(
-    bg = Color(0xFF060D13), bg2 = Color(0xFF0C1620), card = Color(0xFF122030),
-    tx = Color(0xFFEEF8FF), mu = Color(0xFF8FB0C6), bd = Color(0x1AEEF8FF),
-    p = Color(0xFF03A9F4), hi = Color(0xFFFF4D6D), on = Color(0xFF02202F),
+    bg = Color(0xFF0D0D0F), bg2 = Color(0xFF151518), card = Color(0xFF1D1D21),
+    tx = Color(0xFFFFFFFF), mu = Color(0xFFB4B4BA), bd = Color(0x1FFFFFFF),
+    p = Color(0xFF03A9F4), hi = Color(0xFFFF4D6D), on = Color(0xFFFFFFFF),
     navOn = Color(0xFF03A9F4), dark = true
 )
 
@@ -98,12 +98,9 @@ fun paletteFor(accent: String, dark: Boolean): R7Colors {
     val p = if (dark && accent == "black") Color(0xFFD9DEE3) else picked
     val on = if (p.luminance() > 0.25f) Color(0xFF141414) else Color.White
     return if (dark) {
-        val night = Color(0xFF080808)
-        R7Colors(
-            bg = mix(night, p, 0.06f), bg2 = mix(night, p, 0.10f), card = mix(night, p, 0.15f),
-            tx = Color(0xFFF6F6F6), mu = mix(Color(0xFFA6A6A6), p, 0.25f), bd = p.copy(alpha = 0.18f),
-            p = p, hi = base.hi, on = on, navOn = mix(p, Color.White, 0.15f), dark = true
-        )
+        // dark mode: neutral background and white writing; only the buttons take the colour
+        val onDark = if (accent == "yellow" || accent == "black") Color(0xFF141414) else Color.White
+        base.copy(p = p, on = onDark, navOn = mix(p, Color.White, 0.15f))
     } else {
         R7Colors(
             bg = mix(Color.White, p, 0.07f), bg2 = Color.White, card = Color.White,

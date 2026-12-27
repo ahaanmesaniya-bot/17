@@ -78,7 +78,7 @@ fun R7App(store: Store) {
                 .drawBehind {
                     drawRect(
                         Brush.radialGradient(
-                            colors = listOf(c.p.copy(alpha = 0.22f), Color.Transparent),
+                            colors = listOf(c.p.copy(alpha = if (c.dark) 0f else 0.22f), Color.Transparent),
                             center = Offset(size.width / 2f, -size.height * 0.1f),
                             radius = size.width * 0.9f
                         )
@@ -196,7 +196,7 @@ fun SplashOverlay() {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Color.White)
+                .background(Color.Black)
                 .pointerInput(Unit) { detectTapGestures { } },
             contentAlignment = Alignment.Center
         ) {

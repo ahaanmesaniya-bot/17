@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="hi">
-<head>
+<head><script>(function(){var S=window.Storage&&Storage.prototype;if(!S||S.__r7)return;S.__r7=1;var g=S.getItem,s=S.setItem,r=S.removeItem,ns="g.nut_sort.";function raw(o,n){return o!==window.localStorage||String(n).indexOf("g.")===0}S.getItem=function(n){if(raw(this,n))return g.call(this,n);var v=g.call(this,ns+n);if(v===null&&g.call(this,ns+"~d."+n)===null){v=g.call(this,String(n));if(v!==null){try{if(v.length>20000)r.call(this,String(n));s.call(this,ns+n,v)}catch(e){try{s.call(this,String(n),v)}catch(x){}}}}return v};S.setItem=function(n,v){if(raw(this,n))return s.call(this,n,v);s.call(this,ns+n,v);r.call(this,ns+"~d."+n)};S.removeItem=function(n){if(raw(this,n))return r.call(this,n);r.call(this,ns+n);s.call(this,ns+"~d."+n,"1")};S.clear=function(){var a=[],i,k;for(i=0;i<this.length;i++)a.push(this.key(i));for(i=0;i<a.length;i++){k=a[i];if(k.indexOf(ns)===0)r.call(this,k);else if(k.indexOf("g.")!==0)s.call(this,ns+"~d."+k,"1")}};})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nut Sort</title>
@@ -90,8 +90,8 @@ h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.2px;color:var(--ink)}
 #board{position:relative;flex:none;width:calc(100% - 20px);margin:auto 10px}
 #gfoot{flex:none;display:flex;justify-content:center;gap:22px;padding:14px 0 18px}
 #bRedo img{transform:scaleX(-1)}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1500}
-#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:1450}
+#fx{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1500}
+#flash{position:fixed;top:0;right:0;bottom:0;left:0;background:#fff;opacity:0;pointer-events:none;z-index:1450}
 #flash.on{animation:flashA .6s ease-out}
 @keyframes flashA{0%{opacity:.8}100%{opacity:0}}
 .bolt{position:absolute;pointer-events:none}
@@ -112,7 +112,7 @@ h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.2px;color:var(--ink)}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-12px)}70%{transform:translateY(2px)}100%{transform:translateY(0)}}
 
 /* modals */
-.overlay{position:fixed;inset:0;z-index:1000;background:var(--scrim);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;background:var(--scrim);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .overlay.on{display:flex}
 .panel{position:relative;background:var(--panel);color:var(--panel-ink);border:5px solid #000;border-radius:28px;padding:22px 20px 20px;width:min(360px,100%);text-align:center;box-shadow:0 8px 0 var(--blue-dk),0 20px 40px rgba(0,0,0,.35);animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
@@ -143,7 +143,7 @@ h1{margin:0;font-size:34px;font-weight:700;letter-spacing:.2px;color:var(--ink)}
 #bossBan{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%) scaleY(0);z-index:4000;background:#d90f1f;border-top:5px solid #000;border-bottom:5px solid #000;padding:20px 8px;text-align:center;color:#fff;font:700 min(13vw,64px)/1 "Fredoka",sans-serif;letter-spacing:.06em;-webkit-text-stroke:0;text-shadow:0 4px 0 #7a0710;opacity:0;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.4,.4,1),opacity .2s}
 #bossBan.on{opacity:1;transform:translateY(-50%) scaleY(1);pointer-events:auto}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-#winM.on::before{content:'';position:fixed;inset:-60%;background:repeating-conic-gradient(rgba(255,255,255,.2) 0 9deg,transparent 9deg 18deg);animation:rays 16s linear infinite;pointer-events:none}
+#winM.on::before{content:'';position:fixed;top:-60%;right:-60%;bottom:-60%;left:-60%;background:repeating-conic-gradient(rgba(255,255,255,.2) 0 9deg,transparent 9deg 18deg);animation:rays 16s linear infinite;pointer-events:none}
 @keyframes rays{to{transform:rotate(360deg)}}
 #game h1{color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 #hand{position:absolute;width:86px;z-index:400;pointer-events:none;display:none;transition:left .5s ease,top .5s ease;transform-origin:14% 4%;animation:tapbob .9s ease-in-out infinite;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}

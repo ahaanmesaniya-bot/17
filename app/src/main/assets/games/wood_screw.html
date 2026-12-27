@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><script>window.R7={p:null,on:function(){return window.R7Ads?R7Ads.isOnline():navigator.onLine!==false},rw:function(ok,no){if(!window.R7Ads){if(no)no();return}if(R7.p)return;R7.p={ok:ok,no:no};R7Ads.showRewarded('g')},end:function(){if(window.R7Ads)R7Ads.gameEnd()}};window.r7AdResult=function(t,s){var p=R7.p;R7.p=null;if(p){var f=s?p.ok:p.no;if(f)f()}};</script><style>#bnr,#ban{display:none!important}:root{--bh:0px!important}</style><meta charset="utf-8">
+<html lang="en"><head><script>(function(){var S=window.Storage&&Storage.prototype;if(!S||S.__r7)return;S.__r7=1;var g=S.getItem,s=S.setItem,r=S.removeItem,ns="g.wood_screw.";function raw(o,n){return o!==window.localStorage||String(n).indexOf("g.")===0}S.getItem=function(n){if(raw(this,n))return g.call(this,n);var v=g.call(this,ns+n);if(v===null&&g.call(this,ns+"~d."+n)===null){v=g.call(this,String(n));if(v!==null){try{if(v.length>20000)r.call(this,String(n));s.call(this,ns+n,v)}catch(e){try{s.call(this,String(n),v)}catch(x){}}}}return v};S.setItem=function(n,v){if(raw(this,n))return s.call(this,n,v);s.call(this,ns+n,v);r.call(this,ns+"~d."+n)};S.removeItem=function(n){if(raw(this,n))return r.call(this,n);r.call(this,ns+n);s.call(this,ns+"~d."+n,"1")};S.clear=function(){var a=[],i,k;for(i=0;i<this.length;i++)a.push(this.key(i));for(i=0;i<a.length;i++){k=a[i];if(k.indexOf(ns)===0)r.call(this,k);else if(k.indexOf("g.")!==0)s.call(this,ns+"~d."+k,"1")}};})();</script><script>window.R7={p:null,on:function(){return window.R7Ads?R7Ads.isOnline():navigator.onLine!==false},rw:function(ok,no){if(!window.R7Ads){if(no)no();return}if(R7.p)return;R7.p={ok:ok,no:no};R7Ads.showRewarded('g')},end:function(){if(window.R7Ads)R7Ads.gameEnd()}};window.r7AdResult=function(t,s){var p=R7.p;R7.p=null;if(p){var f=s?p.ok:p.no;if(f)f()}};</script><style>#bnr,#ban{display:none!important}:root{--bh:0px!important}</style><meta charset="utf-8">
 <title>Wood Screw Puzzle</title>
 <meta name="claude:search" content="A colorful wood screw puzzle game with endless levels. Tap a free screw to send it to the pit, match two screws of the same colour to clear them, and free every wooden plank to win. Marimba music, wood sound effects, coins, drill, undo and plank skins.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,7 +21,7 @@ body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI"
 #bar{z-index:2;flex:none}
 canvas{display:block;position:fixed;left:0;top:0;pointer-events:none;z-index:4}
 
-.pop{position:fixed;z-index:10;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,18,6,.6)}.pop.show{display:flex}.pop.show .card{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.pop{position:fixed;z-index:10;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;background:rgba(40,18,6,.6)}.pop.show{display:flex}.pop.show .card{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 .card{width:290px;height:420px;background-size:100% 100%;display:flex;flex-direction:column;align-items:center;color:#ffe9bd;font-weight:800;text-align:center}
 .card h2{margin:88px 0 0;font-size:25px;color:#5a2308}.body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:80%}.body p{margin:0;font-size:19px}
@@ -31,7 +31,7 @@ canvas{display:block;position:fixed;left:0;top:0;pointer-events:none;z-index:4}
 #lx{padding:8px 14px;font:800 15px "Trebuchet MS",sans-serif;border-radius:12px;border:3px solid #f5b21d;background:#f0bd78;color:#3a1802;cursor:pointer;margin-top:6px}
 @media(max-width:360px){#plq{width:128px;font-size:16px}.ib img{width:38px}#coinbox{width:64px;font-size:14px}.tool .ib img{width:46px}}
 #ban{width:100%;height:50px;flex:none;box-sizing:border-box;border:2px dashed #e8c98a;background:rgba(0,0,0,.25)}
-#ad{position:fixed;inset:0;z-index:99;background:#1c2230;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}#ad.on{display:flex}
+#ad{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;background:#1c2230;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}#ad.on{display:flex}
 #adv{width:min(86vw,360px);aspect-ratio:16/9;border:2px dashed #7d879c;border-radius:12px;display:grid;place-items:center}#adv img{width:96px}
 #adx{font:bold 16px sans-serif;padding:10px 20px;border:0;border-radius:20px;background:#fff;color:#111}#adx:disabled{opacity:.5}
 #dr,#sk,#un{position:relative}.vb{position:absolute;right:-6px;bottom:-4px;width:26px;height:22px;border-radius:6px;background:#e8590c;display:grid;place-items:center;pointer-events:none}.ib .vb img{width:20px;height:auto}
